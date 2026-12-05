@@ -6,6 +6,28 @@ Releases before 3.1.0 were not run as weekly releases. Their entries group the c
 
 Write the entry in the same PR that raises the version. List the tools added, changed and removed, and any breaking changes. A breaking change is anything that makes a tool call that worked before fail: a removed tool, a removed parameter, a parameter that becomes required, or a narrower limit.
 
+## 12.4.0 — unreleased
+
+Why 12.4.0: 12.3.0 is already on `main`, and this release adds a tool. arii-agents' `mcp/version.mjs` counts an added tool as minor. Nothing existing changes.
+
+Jira: [AIP-820](https://nicoya.atlassian.net/browse/AIP-820).
+
+### Added
+
+- `get_dependents` (`GET /api/v2/DependentProfile/all`): the dependents the signed-in person guards or manages, each with the `dependentUserId` to read their data. Arii chat needs it to answer a guardian who asks about their child from their own profile: until now it read the guardian's own record and presented it as the child's. The endpoint already exists in arii-api and takes the caller from the session; the API decides who may read a dependent. ([AIP-820](https://nicoya.atlassian.net/browse/AIP-820))
+
+### Changed
+
+- `Users` tag description names `get_dependents`.
+
+### Removed
+
+- None.
+
+### Breaking changes
+
+- None.
+
 ## 12.3.0 — unreleased
 
 Why 12.3.0: 12.2.0 is already on `main` and released (v12.2.0, 2026-12-01), and this release changes the description of `search_product_guide` and the summaries of both product guide tools. arii-agents' `mcp/version.mjs` counts a changed tool description as minor. No tool, parameter or limit changes.

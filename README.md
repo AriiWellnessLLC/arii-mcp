@@ -12,11 +12,11 @@ The surface is **read-only**. No `create_*` or other write operation is exposed:
 
 Descriptions are written for agent consumption and define the supported workflows for identity resolution, biomarker retrieval, observation queries, medication adherence, and clinical notes.
 
-The specification currently defines **34 operations** across **34 paths** and **41 component schemas**, organised into the following domains:
+The specification currently defines **35 operations** across **35 paths** and **42 component schemas**, organised into the following domains:
 
 | Tag | Scope |
 | --- | --- |
-| `Users` | Caller identity and Arii user ID resolution |
+| `Users` | Caller identity, Arii user ID resolution, and the dependents the caller looks after |
 | `Journal` | Patient wellness journal entries |
 | `Meals` | Meal and nutrition tracking |
 | `Medications` | Medication prescriptions and adherence history |

@@ -1,7 +1,7 @@
 openapi: 3.0.3
 info:
   title: Arii Health Platform API
-  version: "12.3.0"
+  version: "12.4.0"
   x-mcp-tool-prefix: Arii_MCP
   description: |
     Arii is a health and wellness platform for patient data, clinical notes, observations,
@@ -83,7 +83,9 @@ info:
     **`get_current_user` returns the person asking, never the person whose data this is.**
     Do not use its `id` as the `userId` of a patient data read: on a clinician's turn that
     reads the clinician's own empty record, and the answer comes out as the patient having
-    no data. Whose data to read comes from the execution context. Call `get_current_user`
+    no data. Whose data to read comes from the execution context, with one exception: a
+    person asking about someone they look after ("my son") reads that person's
+    `dependentUserId` from `get_dependents`. Call `get_current_user`
     when the question is about the requester themselves, or to check whether the session has
     a linked Arii account at all. Under Bearer/passthrough no read in this catalog needs
     `requestingUserId`; on the legacy `X-API-Key` path it is still the caller's identity and
@@ -93,6 +95,12 @@ info:
     - "Provider reading a patient" -> path `userId` = patient Arii ID from execution
       context. Nothing else is needed: the session identifies the caller, `requestingUserId`
       is discarded, and no header is available to a tool call.
+    - "Guardian asking about their child" ("what has my son logged?") -> `get_dependents`
+      -> exactly one row matching the person asked about -> that row's `dependentUserId` as
+      the `userId` of every read about them. Several rows could fit, or none: read nothing
+      and ask. Never answer about the child from the guardian's own record. Only for
+      someone the signed-in person looks after; a patient's relatives on a provider's turn
+      are not in this list.
     - "How are my lipids / cholesterol / LDL / HDL / triglycerides?" ->
       `get_user_marker_types_with_data` -> keep the rows whose name or aliases match the
       lipid panel -> `get_marker_summary_compact` with those ids in `specificMarkers`. Do
@@ -186,6 +194,8 @@ tags:
     description: |
       User identity and profile. `get_current_user` returns the caller; `get_user` and
       `get_user_preferences` return a named user's account record and profile facts.
+      `get_dependents` lists the people the caller looks after, with the user id to read
+      each one's data.
   - name: Journal
     description: Patient wellness journal entries
   - name: Meals
@@ -282,6 +292,50 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/UserDto"
+
+  /api/v2/DependentProfile/all:
+    get:
+      tags: [Users]
+      operationId: get_dependents
+      summary: List the dependents the signed-in person looks after
+      description: |
+        Returns the dependent profiles the signed-in person looks after: their own
+        dependents first (children, a parent in their care), then dependents shared with
+        them at manager level. The same list as the app's profile switcher; inactive
+        profiles are not returned. The caller comes from the session; this takes no user id.
+
+        Use only when the signed-in person asks about someone they look after: "my son",
+        "my daughter Mia", "how is my mom sleeping". It lists the caller's own dependents,
+        never a patient's family: on a provider's turn, "her daughter" is not in this list.
+
+        Match the person asked about by first name or full name, or by relationship when
+        only one row could fit. `relationshipType` describes the relationship to the
+        dependent's original guardian, so on a row shared with the caller it may not be
+        the caller's relationship. Exactly one match: read their data with its
+        `dependentUserId` as the `userId`. More than one could fit, or none: read nothing
+        and ask which person. Never pick a row just because it is the only one.
+
+        `dependentUserId` is the dependent's Arii user ID, the id every read takes. `id`
+        is the dependent profile's own id: it matches no user, and a read sent with it
+        finds nothing.
+
+        The API decides who may read a dependent's data; a refused read returns 403. An
+        empty list means the person looks after nobody. Never answer a question about
+        someone else from the signed-in person's own record.
+      x-mcp-annotations:
+        readOnlyHint: true
+        idempotentHint: true
+      responses:
+        "200":
+          description: The dependents the caller guards or manages; empty when none
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/DependentProfileDto"
+        "401":
+          description: Missing or invalid Bearer token
 
   /api/v3/UserPreferences/{userId}:
     get:
@@ -2725,7 +2779,9 @@ components:
       required: true
       description: |
         Arii user ID (`UserDto.id` GUID) this operation applies to — the subject of the
-        read, from execution context. Never the requester's own id on a clinician turn,
+        read, from execution context, or a dependent's `dependentUserId` from
+        `get_dependents` when the question is about someone the signed-in person looks
+        after. Never the requester's own id on a clinician turn,
         and never an Airia profile ID, Keycloak `sub`, or group ID: those return 404
         "No user found" under Bearer auth.
       schema:
@@ -2780,6 +2836,60 @@ components:
           type: string
           format: uuid
           description: Caller's active Arii group/organization ID (not a user ID)
+
+    DependentProfileDto:
+      type: object
+      description: |
+        One dependent from `get_dependents` (`GET /api/v2/DependentProfile/all`). Only the
+        fields an agent needs are listed; the response carries more (profile image,
+        allergies, an empty `currentManagers`), which can be ignored.
+      properties:
+        id:
+          type: string
+          format: uuid
+          description: |
+            The dependent profile's own id. Not a user id: never send it as `userId`.
+        dependentUserId:
+          type: string
+          format: uuid
+          description: |
+            The dependent's Arii user ID: the `userId` to send when reading this person's
+            data.
+        firstName:
+          type: string
+          nullable: true
+          description: First name
+        middleName:
+          type: string
+          nullable: true
+          description: Middle name
+        lastName:
+          type: string
+          nullable: true
+          description: Last name
+        name:
+          type: string
+          nullable: true
+          description: |
+            Full name as one string. Older profiles may have only this; prefer the first
+            and last name when they are set.
+        relationshipType:
+          type: string
+          description: |
+            How the dependent relates to the person who created the profile, for example
+            "Child" or "Parent". Free text set by the app.
+        dateOfBirth:
+          type: string
+          format: date
+          nullable: true
+          description: Date of birth, `YYYY-MM-DD`
+        sex:
+          type: integer
+          nullable: true
+          description: "Sex as a number: 0 Male, 1 Female, 2 Other"
+        isActive:
+          type: boolean
+          description: Always true here; inactive profiles are not returned
 
     UserDto:
       type: object
