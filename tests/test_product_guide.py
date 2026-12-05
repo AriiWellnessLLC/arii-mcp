@@ -16,6 +16,7 @@ class ProductGuideContractTest(unittest.TestCase):
         cls.params = {p["name"]: p for p in cls.search["parameters"]}
         cls.read_params = {p["name"]: p for p in cls.read["parameters"]}
         cls.schemas = spec["components"]["schemas"]
+        cls.tag = next(t for t in spec["tags"] if t["name"] == "ProductGuide")
 
     def test_tool_names_and_read_only_hints(self):
         for op, name in ((self.search, "search_product_guide"), (self.read, "get_product_guide_page")):
@@ -60,9 +61,26 @@ class ProductGuideContractTest(unittest.TestCase):
         # say it is not covered with no steps (QE's made-up feature got another page's steps, run 45531618652).
         self.assertIn("a page that only mentions the topic is no match", text)
         self.assertIn("When nothing in either list is about the exact thing asked, or both lists are empty, search both kinds once more", text)
-        self.assertIn("say the answer is not in the Nicoya guides and give no steps, not even a related page's", text)
+        self.assertIn("say the answer is not in the product guides and give no steps, not even a related page's", text)
         self.assertNotIn("An empty list means", text)
         self.assertIn("Each result has its `slug`, `kind`,", text)
+
+    def test_no_product_guide_text_names_nicoya(self):
+        # One catalog serves Nicoya and HeadsUp, so a brand here reaches both: the HeadsUp chat read "say the
+        # answer is not in the Nicoya guides" and could pass it on to a Heads Up user (AIP-822, after AIP-816).
+        texts = {"search summary": self.search["summary"], "search description": self.search["description"],
+                 "read summary": self.read["summary"], "read description": self.read["description"],
+                 "tag": self.tag["description"]}
+        texts.update({f"search parameter {n}": p.get("description", "") for n, p in self.params.items()})
+        texts.update({f"read parameter {n}": p.get("description", "") for n, p in self.read_params.items()})
+        # The schemas the two tools answer with (ProductGuideSearchResult, ProductGuidePage and the ones they use):
+        # their descriptions reach the agent too.
+        for name, schema in self.schemas.items():
+            if name.startswith("ProductGuide"):
+                texts[f"schema {name}"] = json.dumps(schema)
+        for where, text in texts.items():
+            with self.subTest(where):
+                self.assertNotIn("nicoya", text.lower())
 
     def test_read_takes_the_kind_of_the_chosen_result(self):
         # A lesson read as a help page answers 404.

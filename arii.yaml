@@ -1,7 +1,7 @@
 openapi: 3.0.3
 info:
   title: Arii Health Platform API
-  version: "12.2.0"
+  version: "12.3.0"
   x-mcp-tool-prefix: Arii_MCP
   description: |
     Arii is a health and wellness platform for patient data, clinical notes, observations,
@@ -210,7 +210,7 @@ tags:
     description: Per-user data dictionary (which marker types a user has data for)
   - name: ProductGuide
     description: |
-      Nicoya's help pages and Academy course lessons: how the app works, where things are,
+      The app's help pages and Academy course lessons: how the app works, where things are,
       and which plans have them. The same for every clinic; never patient data.
 
 paths:
@@ -2578,12 +2578,12 @@ paths:
     get:
       tags: [ProductGuide]
       operationId: search_product_guide
-      summary: Search the Nicoya product guide for how the app works
+      summary: Search the product guide for how the app works
       description: |
-        Searches Nicoya's own help pages and Academy course lessons and returns the best
+        Searches the app's own help pages and Academy course lessons and returns the best
         matches first. The same pages serve every clinic.
 
-        Use for a question about how the Nicoya app works: how to do something, where a
+        Use for a question about how the app works: how to do something, where a
         setting or screen is, what a feature does, or which plans include it. Never use it
         for a patient's data or for medical advice; it holds no patient or clinic records.
 
@@ -2606,7 +2606,7 @@ paths:
         is no match; judge relevance from the title and excerpt. When nothing in either
         list is about the exact thing asked, or both lists are empty, search both kinds
         once more with other product words. If still nothing fits, say the answer is not
-        in the Nicoya guides and give no steps, not even a related page's.
+        in the product guides and give no steps, not even a related page's.
 
         Read the page you picked with `get_product_guide_page`, with its `slug` and `kind`,
         before answering: it holds the full steps and the Academy course link, which
@@ -2668,7 +2668,7 @@ paths:
     get:
       tags: [ProductGuide]
       operationId: get_product_guide_page
-      summary: Read one page of the Nicoya product guide
+      summary: Read one page of the product guide
       description: |
         Returns one whole help page or course lesson: its text with the steps, where it is
         in the app, the plans that have it, its videos, its related pages and, for a help

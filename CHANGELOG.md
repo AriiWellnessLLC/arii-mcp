@@ -6,6 +6,29 @@ Releases before 3.1.0 were not run as weekly releases. Their entries group the c
 
 Write the entry in the same PR that raises the version. List the tools added, changed and removed, and any breaking changes. A breaking change is anything that makes a tool call that worked before fail: a removed tool, a removed parameter, a parameter that becomes required, or a narrower limit.
 
+## 12.3.0 — unreleased
+
+Why 12.3.0: 12.2.0 is already on `main` and released (v12.2.0, 2026-12-01), and this release changes the description of `search_product_guide` and the summaries of both product guide tools. arii-agents' `mcp/version.mjs` counts a changed tool description as minor. No tool, parameter or limit changes.
+
+Jira: [AIP-822](https://nicoya.atlassian.net/browse/AIP-822).
+
+### Added
+
+- None.
+
+### Changed
+
+- `search_product_guide`: when nothing fits, say the answer is not in the product guides, no longer "the Nicoya guides". Its summary and description say "the product guide" and "the app" instead of "the Nicoya product guide" and "the Nicoya app". One catalog serves Nicoya and HeadsUp, so the HeadsUp chat read the Nicoya wording too and could pass it on to a Heads Up user. The chat's own prompt already says "The product guides don't cover X." since chat 5.54.0 ([AIP-816](https://nicoya.atlassian.net/browse/AIP-816)). ([AIP-822](https://nicoya.atlassian.net/browse/AIP-822))
+- `get_product_guide_page`: its summary says "the product guide", no longer "the Nicoya product guide". The `ProductGuide` tag says "the app's help pages". ([AIP-822](https://nicoya.atlassian.net/browse/AIP-822))
+
+### Removed
+
+- None.
+
+### Breaking changes
+
+- None.
+
 ## 12.2.0 — unreleased
 
 Why 12.2.0: 12.1.0 is already on `main`, and this release changes two tool descriptions. arii-agents' `mcp/version.mjs` counts a changed tool description as minor. No tool, parameter or limit changes.

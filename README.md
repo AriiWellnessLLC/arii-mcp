@@ -27,7 +27,7 @@ The specification currently defines **34 operations** across **34 paths** and **
 | `Markers` | Current values, trends and individual readings, from every source the person has, and server-flagged out-of-range lab results |
 | `MarkerTypes` | Biomarker and metric definitions and lookup |
 | `DataDictionary` | Per-user inventory of marker types with recorded data |
-| `ProductGuide` | Nicoya's help pages and Academy course lessons: how the app works, the same for every clinic |
+| `ProductGuide` | The app's help pages and Academy course lessons: how the app works, the same for every clinic. Names no product, because one catalog serves Nicoya and HeadsUp |
 
 ## Authentication
 
