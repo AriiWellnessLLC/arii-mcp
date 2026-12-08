@@ -51,7 +51,7 @@ class ProductGuideContractTest(unittest.TestCase):
 
     def test_only_coming_soon_and_planned_warn_the_feature_may_be_missing(self):
         # status is nullable. "Other than live" also warned on a page with no status at all; the Airia team
-        # corrected this by hand for 12.2.0 and asked again for 12.4.0 (2026-12-08).
+        # corrected this by hand for 12.2.0 and asked again when reviewing 12.4.0 (2026-12-08).
         for op, name in ((self.search, "search_product_guide"), (self.read, "get_product_guide_page")):
             with self.subTest(name):
                 text = " ".join(op["description"].split())
