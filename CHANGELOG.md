@@ -19,6 +19,8 @@ Jira: [AIP-820](https://nicoya.atlassian.net/browse/AIP-820).
 ### Changed
 
 - `Users` tag description names `get_dependents`.
+- `get_dependents`: "Bearer only: under API Key it returns 401." is in the operation description. It was only on the 401 response, which the gateway does not show to the model (Airia, 2026-12-08). ([AIP-820](https://nicoya.atlassian.net/browse/AIP-820))
+- `search_product_guide`, `get_product_guide_page`: only a `status` of `coming-soon` or `planned` says the feature may not be in the clinic yet; a null `status` says nothing, so no warning. 12.2.0 had widened it to any `status` other than `live`, which also warned on pages with no status. Restores the wording the Airia team keeps in the catalog (Airia, 2026-12-08). ([AIP-697](https://nicoya.atlassian.net/browse/AIP-697))
 
 ### Removed
 

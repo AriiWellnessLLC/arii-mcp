@@ -49,6 +49,17 @@ class ProductGuideContractTest(unittest.TestCase):
         self.assertIn("learn", self.schemas["ProductGuidePage"]["properties"])
         self.assertIn("get_product_guide_page", self.search["description"])
 
+    def test_only_coming_soon_and_planned_warn_the_feature_may_be_missing(self):
+        # status is nullable. "Other than live" also warned on a page with no status at all; the Airia team
+        # corrected this by hand for 12.2.0 and asked again for 12.4.0 (2026-12-08).
+        for op, name in ((self.search, "search_product_guide"), (self.read, "get_product_guide_page")):
+            with self.subTest(name):
+                text = " ".join(op["description"].split())
+                self.assertIn("`coming-soon` or `planned`", text)
+                self.assertIn("A null `status` says nothing about that: do not warn", text)
+                self.assertNotIn("other than `live`", text)
+                self.assertNotIn("`status` is not `live`", text)
+
     def test_search_says_to_search_both_kinds_every_time(self):
         # When the lessons were only a fallback, the chat skipped them and missed answers only a lesson has
         # ("Show filed", TEST CLINIC 37, 2026-11-25), even with a prompt that said to search both.

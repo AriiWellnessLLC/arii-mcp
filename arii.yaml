@@ -322,6 +322,8 @@ paths:
         The API decides who may read a dependent's data; a refused read returns 403. An
         empty list means the person looks after nobody. Never answer a question about
         someone else from the signed-in person's own record.
+
+        **Bearer only: under API Key it returns 401.**
       x-mcp-annotations:
         readOnlyHint: true
         idempotentHint: true
@@ -2653,8 +2655,9 @@ paths:
 
         Each result has its `slug`, `kind`, `title`, `appPath` (where it is in the app, null when
         it has no screen), `plans` (empty when every plan has it), `status`, `videos` and
-        an `excerpt` with the matched words in bold. A `status` other than `live` means
-        the feature may not be in the person's clinic yet; say so.
+        an `excerpt` with the matched words in bold. A `status` of `coming-soon` or
+        `planned` means the feature may not be in the person's clinic yet; say so. A null
+        `status` says nothing about that: do not warn.
 
         Results come back when any word matches, so a page that only mentions the topic
         is no match; judge relevance from the title and excerpt. When nothing in either
@@ -2732,7 +2735,8 @@ paths:
         result carries.
         Answer from the `body`: give the steps and the `appPath`, name the `plans` when the
         list is not empty, and say the feature may not be in their clinic yet when
-        `status` is not `live`. Offer the `learn` course and any video that has a `url`. A
+        `status` is `coming-soon` or `planned`. A null `status` says nothing about that: do
+        not warn. Offer the `learn` course and any video that has a `url`. A
         video with status `planned` has no link yet; do not mention a link for it.
 
         Links inside `body` are written `(#slug)`: another page of the same kind, which
