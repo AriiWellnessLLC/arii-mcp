@@ -8,7 +8,7 @@ Write the entry in the same PR that raises the version. List the tools added, ch
 
 ## 12.4.0 — unreleased
 
-Why 12.4.0: 12.3.0 is already on `main`, and this release adds a tool. arii-agents' `mcp/version.mjs` counts an added tool as minor. Nothing existing changes.
+Why 12.4.0: 12.3.0 is already on `main`, and this release adds a tool. arii-agents' `mcp/version.mjs` counts an added tool as minor. Existing tools change only in their descriptions (the Airia team's corrections below), which is also minor.
 
 Jira: [AIP-820](https://nicoya.atlassian.net/browse/AIP-820).
 
@@ -20,7 +20,7 @@ Jira: [AIP-820](https://nicoya.atlassian.net/browse/AIP-820).
 
 - `Users` tag description names `get_dependents`.
 - `get_dependents`: "Bearer only: under API Key it returns 401." is in the operation description. It was only on the 401 response, which the gateway does not show to the model (Airia, 2026-12-08). ([AIP-820](https://nicoya.atlassian.net/browse/AIP-820))
-- `search_product_guide`, `get_product_guide_page`: only a `status` of `coming-soon` or `planned` says the feature may not be in the clinic yet; a null `status` says nothing, so no warning. 12.2.0 had widened it to any `status` other than `live`, which also warned on pages with no status. Restores the wording the Airia team keeps in the catalog (Airia, 2026-12-08). ([AIP-697](https://nicoya.atlassian.net/browse/AIP-697))
+- `search_product_guide`, `get_product_guide_page`: only a `status` of `coming-soon` or `planned` says the feature may not be in the clinic yet; a null `status` says nothing, so no warning. Both warned on any `status` other than `live`, so a page with no status was warned about too: `get_product_guide_page` since it was added in 12.1.0, `search_product_guide` since 12.2.0 widened it from `coming-soon` or `planned`. The Airia team asked for the narrower wording on both (2026-12-08). ([AIP-697](https://nicoya.atlassian.net/browse/AIP-697))
 
 ### Removed
 
