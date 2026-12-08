@@ -58,6 +58,11 @@ class DependentsContractTest(unittest.TestCase):
         path = " ".join(self.spec["components"]["parameters"]["AriiUserIdPath"]["description"].split())
         self.assertIn("`dependentUserId` from `get_dependents`", path)
 
+    def test_bearer_only_is_in_the_operation_description(self):
+        # The gateway does not show response text to the model, so "Bearer" on the 401 response alone never
+        # reaches the agent (Airia, 2026-11-23 for the marker reads, again 2026-12-08 for this tool).
+        self.assertIn("Bearer only: under API Key it returns 401.", self.text)
+
     def test_sex_is_the_number_the_api_sends(self):
         # The API serialises the Sex enum without a string converter, so it arrives as 0, 1 or 2.
         self.assertEqual(self.schema["properties"]["sex"]["type"], "integer")
