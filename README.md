@@ -1,5 +1,7 @@
 # Arii MCP Specification
 
+> **Moved.** Since AIP-768 (December 2026) the spec lives in [airia-agents-config](https://github.com/AriiWellnessLLC/airia-agents-config): `mcp/arii.yaml` and its conventions in `mcp/README.md`, its contract tests in `tests/mcp/`. Change the spec there. It has no version or CHANGELOG of its own: each merge there that changes `mcp/` is tagged `v<semver>`, and Create Tag publishes `mcp/<tag>/arii.yaml` and `mcp/latest/arii.yaml` on GitHub Pages. Tenants still use Airia's shared catalog entry; moving them to apps seeded from Pages is AIP-630. The history before the move, and the CHANGELOG, stay here. This repository gets no further changes and is archived by AIP-771.
+
 Source of truth for the Arii Health Platform API schema, published as a Model Context Protocol tool surface for AI agents via the Airia Platform gateway.
 
 ## Overview
