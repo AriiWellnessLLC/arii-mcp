@@ -1038,10 +1038,13 @@ paths:
         rows comes out short as soon as there is a second page, and a long page is easy to
         miscount. `totalCount` counts stored rows: a workout recorded by two or more
         sources appears once per source. Rows whose start and end times match within
-        2 seconds share a `workoutGroupId`; copies further apart do not
-        (`workoutGroupSize` says how many, counting `DeviceTracking` rows this request may
-        have left out). When `workoutGroupSize` is above 1, say the count may include the
-        same session from several sources. Do not add up the
+        2 seconds share a `workoutGroupId` (`workoutGroupSize` says how many, counting
+        `DeviceTracking` rows this request may have left out). Copies further apart are not
+        grouped, and each has size 1. When `workoutGroupSize` is above 1, or workout rows
+        from different sources overlap in time, say the count may include the same session
+        from several sources. A `Type=Activity` count leaves out workouts stored as
+        `DeviceTracking`: say it may miss some, and when it is 0, check
+        `Type=DeviceTracking` before saying there were no workouts. Do not add up the
         `totalCount` of two calls, and do not add up `isWorkoutGroupPrimary` across calls:
         it is relative to the request's filter.
 

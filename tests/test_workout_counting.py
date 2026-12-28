@@ -59,6 +59,20 @@ class WorkoutsAreCountedWithListObservationsTest(unittest.TestCase):
         # with Type=Activity the other copy may not be in totalCount.
         self.assertIn("the count may include the same session from several sources", self.listing)
 
+    def test_copies_are_grouped_only_within_two_seconds(self):
+        # arii-api WorkoutGrouping.Tolerance: starts and ends must both be within 2 seconds.
+        self.assertIn("Rows whose start and end times match within 2 seconds share a `workoutGroupId` (`workoutGroupSize`", self.listing)
+        field = words(self.spec["components"]["schemas"]["ObservationDto"]["properties"]["workoutGroupId"]["description"])
+        self.assertIn("match within 2 seconds", field)
+
+    def test_ungrouped_copies_are_warned_about_too(self):
+        # A copy further apart gets its own group of size 1, so workoutGroupSize alone never triggers the warning.
+        self.assertRegex(self.listing, r"Copies further apart are not grouped, and each has size 1\.")
+        self.assertRegex(self.listing, r"above 1, or workout rows from different sources overlap in time, say the count may include the same session")
+
+    def test_an_activity_count_does_not_hide_device_tracking_workouts(self):
+        self.assertRegex(self.listing, r"when it is 0, check `Type=DeviceTracking` before saying there were no workouts")
+
     def test_samples_rule_out_listing_or_counting_events(self):
         self.assertRegex(self.samples, r"(?i)never use this to list or count (workouts or other )?events")
 
