@@ -1,7 +1,7 @@
 openapi: 3.0.3
 info:
   title: Arii Health Platform API
-  version: "12.5.0"
+  version: "12.6.0"
   x-mcp-tool-prefix: Arii_MCP
   description: |
     Arii is a health and wellness platform for patient data, clinical notes, observations,
@@ -1014,8 +1014,16 @@ paths:
         Returns events in a user's record over a date range, such as lab panels, scans,
         workouts, and self-reports. Includes event type, date, and source.
 
-        Use to find or identify observations. Use marker tools for the measurements
-        inside an observation.
+        Use to find, list or count observations. Use marker tools for the measurements
+        inside an observation, not to list or count events.
+
+        **Workouts.** To list or count workouts, use `Type=Activity`. A connector workout
+        that came without calories (Whoop, Strava, Garmin, Oura, Peloton, Zwift) is stored
+        as `DeviceTracking`, so a full list may need that type too; among `DeviceTracking`
+        rows only those carrying a `workoutGroupId` are workouts. A workout's activity is
+        in `subType` when present (older Whoop and Strava rows carry it in
+        `metadata.sport_name` or `metadata.sport_type`), its duration is `endDate` minus
+        `startDate`, and its intensity is in `metadata.Intensity` when the source sets it.
 
         Use `RecordStartDate` and/or `RecordEndDate` as `yyyy-MM-dd`. Either date can be
         used alone.
@@ -1028,12 +1036,19 @@ paths:
         **For how many, quote `totalCount`.** It counts every observation matching the
         request, across all pages. A page holds at most `PageSize` rows, so counting the
         rows comes out short as soon as there is a second page, and a long page is easy to
-        miscount.
+        miscount. `totalCount` counts stored rows: a workout recorded by two or more
+        sources appears once per source, and those rows share a `workoutGroupId`
+        (`workoutGroupSize` says how many, counting `DeviceTracking` rows this request may
+        have left out). When `workoutGroupSize` is above 1, say the count may include the
+        same session from several sources. Do not add up the
+        `totalCount` of two calls, and do not add up `isWorkoutGroupPrimary` across calls:
+        it is relative to the request's filter.
 
         **Never set `IncludeHealthKitSamples=true`.** It returns every measurement inside
         every matching event. One lab panel came back at 288,000 characters; a ten-panel
-        request was rejected outright for exceeding the context window. For underlying
-        samples use `get_observation_samples`.
+        request was rejected outright for exceeding the context window. For the
+        measurement values inside an observation, such as a lab result or a workout's
+        calories, use `get_observation_samples`; never use it to list or count events.
 
         `MarkerTypeIds` narrows the result to the observations that carry those marker
         types, which is the cheap way to find the panel a named marker came from. Pass
@@ -1123,7 +1138,8 @@ paths:
           in: query
           description: |
             **Leave false.** True repeats every nested sample payload per row and blows
-            the model context. Use `get_observation_samples` for values.
+            the model context. Use `get_observation_samples` for the measurement values
+            inside an observation.
           schema:
             type: boolean
             default: false
@@ -1192,10 +1208,14 @@ paths:
 
         It is not the general history path. Scope the read to an exact `observationId`,
         one or more `markerTypeIds`, or both. A call without `markerTypeIds` can return
-        every marker in the selected observation or date window. Always set
-        `maxSamplesPerMarker` — for a "is this normal" question, 1 is usually right.
+        every marker in the selected observation or date window. For an "is this normal"
+        question set `maxSamplesPerMarker` to 1; leave it unset when you need one reading
+        per event, such as each workout's calories.
         For a trend over time use `get_marker_averages_compact`, and for a marker's
         individual readings use `get_marker_samples_compact`.
+
+        Never use this to list or count workouts or other events: it returns readings, not
+        events. Use `list_observations`.
 
         To read one observation, send its `observationId`; dates may then be omitted.
         Otherwise send at least one of `recordStartDate` or `recordEndDate` as
@@ -1306,8 +1326,10 @@ paths:
         - name: maxSamplesPerMarker
           in: query
           description: |
-            Cap on the newest samples returned per marker type (>= 1). **Always set it.**
-            For "is this normal", 1 is usually right.
+            Cap on the newest samples returned per marker type (>= 1). For "is this
+            normal", 1 is usually right. Leave it unset when you need one reading per event,
+            such as each workout's calories: every workout's reading belongs to the same
+            marker, so a cap keeps only the newest.
           schema:
             type: integer
         - name: pageNumber
@@ -3335,6 +3357,22 @@ components:
           description: |
             Reads 0 unless samples were fetched, so it cannot say whether a panel has
             results (AIP-247).
+        workoutGroupId:
+          type: string
+          format: uuid
+          nullable: true
+          description: |
+            Shared by every row that records the same workout session from different sources;
+            a workout recorded by one source gets its own id. Set on workout rows of
+            `list_observations` only.
+        isWorkoutGroupPrimary:
+          type: boolean
+          nullable: true
+          description: The row of its workout group whose figures clients show, within this request's filter.
+        workoutGroupSize:
+          type: integer
+          nullable: true
+          description: How many rows the workout group has, this one included.
         createdAt:
           type: string
           format: date-time
