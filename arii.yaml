@@ -1,7 +1,7 @@
 openapi: 3.0.3
 info:
   title: Arii Health Platform API
-  version: "12.6.0"
+  version: "13.0.0"
   x-mcp-tool-prefix: Arii_MCP
   description: |
     Arii is a health and wellness platform for patient data, clinical notes, observations,
@@ -1037,7 +1037,8 @@ paths:
         request, across all pages. A page holds at most `PageSize` rows, so counting the
         rows comes out short as soon as there is a second page, and a long page is easy to
         miscount. `totalCount` counts stored rows: a workout recorded by two or more
-        sources appears once per source, and those rows share a `workoutGroupId`
+        sources appears once per source. Rows whose start and end times match within
+        2 seconds share a `workoutGroupId`; copies further apart do not
         (`workoutGroupSize` says how many, counting `DeviceTracking` rows this request may
         have left out). When `workoutGroupSize` is above 1, say the count may include the
         same session from several sources. Do not add up the
@@ -3362,8 +3363,8 @@ components:
           format: uuid
           nullable: true
           description: |
-            Shared by every row that records the same workout session from different sources;
-            a workout recorded by one source gets its own id. Set on workout rows of
+            Shared by the rows of one workout recorded by different sources, when their start and
+            end times match within 2 seconds; any other workout gets its own id. Set on workout rows of
             `list_observations` only.
         isWorkoutGroupPrimary:
           type: boolean
