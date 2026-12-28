@@ -6,6 +6,30 @@ Releases before 3.1.0 were not run as weekly releases. Their entries group the c
 
 Write the entry in the same PR that raises the version. List the tools added, changed and removed, and any breaking changes. A breaking change is anything that makes a tool call that worked before fail: a removed tool, a removed parameter, a parameter that becomes required, or a narrower limit.
 
+## 13.0.0 — unreleased
+
+Why 13.0.0: 12.5.0 was already sent to the Airia team, so a file with other text needs its own number, and this release adds three fields to the `list_observations` row. arii-agents' `mcp/version.mjs` counts any change to a response's shape as major, even an added optional field. So the version is major although nothing breaks.
+
+Jira: [AIP-842](https://nicoya.atlassian.net/browse/AIP-842).
+
+### Added
+
+- None.
+
+### Changed
+
+- `list_observations`: says it is the tool to list or count workouts, starting with `Type=Activity`, and when a full list also needs `DeviceTracking`. It says where a workout's activity, duration and intensity are. `totalCount` counts stored rows, so a workout recorded by several sources can be counted more than once. Copies share a `workoutGroupId` only when their start and end times match within 2 seconds. The agent warns about a double count when rows are grouped, and when workout rows from different sources overlap in time. When a `Type=Activity` count is 0, or the user asks for a complete list, it also reads `Type=DeviceTracking` and counts only the rows with a `workoutGroupId`. ([AIP-842](https://nicoya.atlassian.net/browse/AIP-842))
+- `get_observation_samples`: never used to list or count events. `maxSamplesPerMarker` is no longer "always set": it is left unset when one reading per event is needed, such as each workout's calories, because a cap keeps only the newest reading. ([AIP-842](https://nicoya.atlassian.net/browse/AIP-842))
+- `ObservationDto` declares `workoutGroupId`, `isWorkoutGroupPrimary` and `workoutGroupSize`, which the API already returns. ([AIP-842](https://nicoya.atlassian.net/browse/AIP-842))
+
+### Removed
+
+- None.
+
+### Breaking changes
+
+- None.
+
 ## 12.5.0 — unreleased
 
 Why 12.5.0: 12.4.0 was already sent to the Airia team for loading, so their corrections to it go out under a new number rather than as a second, different 12.4.0. arii-agents' `mcp/version.mjs` counts a changed tool description as minor. No tool, parameter or limit changes.
