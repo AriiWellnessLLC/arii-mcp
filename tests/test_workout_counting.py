@@ -71,7 +71,11 @@ class WorkoutsAreCountedWithListObservationsTest(unittest.TestCase):
         self.assertRegex(self.listing, r"above 1, or workout rows from different sources overlap in time, say the count may include the same session")
 
     def test_an_activity_count_does_not_hide_device_tracking_workouts(self):
-        self.assertRegex(self.listing, r"when it is 0, check `Type=DeviceTracking` before saying there were no workouts")
+        # Only then: a caveat on every count would warn patients whose workouts are all Activity.
+        self.assertRegex(self.listing, r"Only when it is 0, or the user asks for a complete list, also read `Type=DeviceTracking`")
+        # Dexcom days and Whoop body measurements are DeviceTracking rows too, so totalCount is no workout count there.
+        self.assertRegex(self.listing, r"There `totalCount` is not a workout count")
+        self.assertRegex(self.listing, r"count only the rows with a `workoutGroupId`, and if `hasNextPage` is true, say there may be more")
 
     def test_samples_rule_out_listing_or_counting_events(self):
         self.assertRegex(self.samples, r"(?i)never use this to list or count (workouts or other )?events")
