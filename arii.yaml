@@ -1,7 +1,7 @@
 openapi: 3.0.3
 info:
   title: Arii Health Platform API
-  version: "13.0.0"
+  version: "13.1.0"
   x-mcp-tool-prefix: Arii_MCP
   description: |
     Arii is a health and wellness platform for patient data, clinical notes, observations,
@@ -1017,9 +1017,10 @@ paths:
         Use to find, list or count observations. Use marker tools for the measurements
         inside an observation, not to list or count events.
 
-        **Workouts.** To list or count workouts, use `Type=Activity`. A connector workout
+        **Workouts.** To list or count workouts, read `Type=Activity` and
+        `Type=DeviceTracking`, one call each. A connector workout
         that came without calories (Whoop, Strava, Garmin, Oura, Peloton, Zwift) is stored
-        as `DeviceTracking`, so a full list may need that type too; among `DeviceTracking`
+        as `DeviceTracking`, so a full list needs that type too; among `DeviceTracking`
         rows only those carrying a `workoutGroupId` are workouts. A workout's activity is
         in `subType` when present (older Whoop and Strava rows carry it in
         `metadata.sport_name` or `metadata.sport_type`), its duration is `endDate` minus
@@ -1040,13 +1041,17 @@ paths:
         sources appears once per source. Rows whose start and end times match within
         2 seconds share a `workoutGroupId` (`workoutGroupSize` says how many, counting
         `DeviceTracking` rows this request may have left out). Copies further apart are not
-        grouped, and each has size 1. When `workoutGroupSize` is above 1, or workout rows
-        from different sources overlap in time, say the count may include the same session
+        grouped, and each has size 1. When workout rows from different sources overlap in
+        time under different ids, say the count may include the same session
         from several sources. A `Type=Activity` count leaves out workouts stored as
-        `DeviceTracking`. Only when it is 0, or the user asks for a complete list, also read
+        `DeviceTracking`, so for a workout count also read
         `Type=DeviceTracking` for the same dates with `PageSize=100`. There `totalCount` is not
-        a workout count, because other device data has that type too: count only the rows with
-        a `workoutGroupId`, and if `hasNextPage` is true, say there may be more. Do not add up the
+        a workout count, because other device data has that type too: use only the rows with
+        a `workoutGroupId`. For workouts, do not quote `totalCount`: count each different
+        `workoutGroupId` once across both types, also when several devices or both types hold
+        it. Read every page of both types before you call a workout list or count complete; if
+        you leave pages unread, say there may be more, and that the count may include the same
+        session from several sources. Do not add up the
         `totalCount` of two calls, and do not add up `isWorkoutGroupPrimary` across calls:
         it is relative to the request's filter.
 
@@ -1217,6 +1222,11 @@ paths:
         every marker in the selected observation or date window. For an "is this normal"
         question set `maxSamplesPerMarker` to 1; leave it unset when you need one reading
         per event, such as each workout's calories.
+        For workouts, first list them in full with `list_observations`, then read each one by
+        its `observationId`, or read every page of samples and keep only those whose
+        `observationId` is one of the listed workouts. Never report a day's total or another
+        device reading as a workout's calories. Rows that share a `workoutGroupId` are one
+        workout: if their values differ, name each value with its source, and never add them up.
         For a trend over time use `get_marker_averages_compact`, and for a marker's
         individual readings use `get_marker_samples_compact`.
 

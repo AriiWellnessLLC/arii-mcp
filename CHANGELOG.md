@@ -6,6 +6,29 @@ Releases before 3.1.0 were not run as weekly releases. Their entries group the c
 
 Write the entry in the same PR that raises the version. List the tools added, changed and removed, and any breaking changes. A breaking change is anything that makes a tool call that worked before fail: a removed tool, a removed parameter, a parameter that becomes required, or a narrower limit.
 
+## 13.1.0 — unreleased
+
+Why 13.1.0: the Airia team corrected two descriptions while loading 13.0.0. A file with other text needs its own number. arii-agents' `mcp/version.mjs` counts a changed tool description as minor. No tool, parameter or response field changes. This file replaces 13.0.0, whose own text was never live.
+
+Jira: [AIP-842](https://nicoya.atlassian.net/browse/AIP-842).
+
+### Added
+
+- None.
+
+### Changed
+
+- `list_observations`: a workout count always reads both `Type=Activity` and `Type=DeviceTracking`, and counts each different `workoutGroupId` once across them. 13.0.0 read the second type only when the first count was 0 or a complete list was asked, so 3 workouts stored as `Activity` and 2 stored as `DeviceTracking` could come back as 3. For workouts, `totalCount` is never quoted. Every page of both types is read before a count is called complete. The warning that a count may include the same session twice no longer depends on `workoutGroupSize`: it is for rows from different sources that overlap in time under different ids. ([AIP-842](https://nicoya.atlassian.net/browse/AIP-842))
+- `get_observation_samples`: a workout's readings are matched by its `observationId`, so a day's total is not reported as a workout's calories. Copies that share a `workoutGroupId` are one workout, and their values are never added up. ([AIP-842](https://nicoya.atlassian.net/browse/AIP-842))
+
+### Removed
+
+- None.
+
+### Breaking changes
+
+- None.
+
 ## 13.0.0 — unreleased
 
 Why 13.0.0: 12.5.0 was already sent to the Airia team, so a file with other text needs its own number, and this release adds three fields to the `list_observations` row. arii-agents' `mcp/version.mjs` counts any change to a response's shape as major, even an added optional field. So the version is major although nothing breaks.
