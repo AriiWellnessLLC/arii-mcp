@@ -48,9 +48,8 @@ class WorkoutsAreCountedWithListObservationsTest(unittest.TestCase):
     def test_list_observations_names_the_workout_type(self):
         self.assertIn("To list or count workouts, read `Type=Activity` and `Type=DeviceTracking`, one call each", self.listing)
 
-    def test_list_observations_keeps_one_counting_rule(self):
+    def test_total_count_stays_the_rule_for_everything_but_workouts(self):
         self.assertIn("quote `totalCount`", self.listing)
-        self.assertNotRegex(self.listing, r"(?i)count each group once")
         self.assertIn("`workoutGroupId`", self.listing)
         self.assertRegex(self.listing, r"(?i)do not add up the `totalCount`")
 

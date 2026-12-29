@@ -18,7 +18,7 @@ Jira: [AIP-842](https://nicoya.atlassian.net/browse/AIP-842).
 
 ### Changed
 
-- `list_observations`: a workout count always reads both `Type=Activity` and `Type=DeviceTracking`, and counts each different `workoutGroupId` once across them. 13.0.0 read the second type only when the first count was 0 or a complete list was asked, so 3 workouts stored as `Activity` and 2 stored as `DeviceTracking` came back as 3. For workouts, `totalCount` is never quoted. Every page of both types is read before a count is called complete. ([AIP-842](https://nicoya.atlassian.net/browse/AIP-842))
+- `list_observations`: a workout count always reads both `Type=Activity` and `Type=DeviceTracking`, and counts each different `workoutGroupId` once across them. 13.0.0 read the second type only when the first count was 0 or a complete list was asked, so 3 workouts stored as `Activity` and 2 stored as `DeviceTracking` could come back as 3. For workouts, `totalCount` is never quoted. Every page of both types is read before a count is called complete. The warning that a count may include the same session twice no longer depends on `workoutGroupSize`: it is for rows from different sources that overlap in time under different ids. ([AIP-842](https://nicoya.atlassian.net/browse/AIP-842))
 - `get_observation_samples`: a workout's readings are matched by its `observationId`, so a day's total is not reported as a workout's calories. Copies that share a `workoutGroupId` are one workout, and their values are never added up. ([AIP-842](https://nicoya.atlassian.net/browse/AIP-842))
 
 ### Removed
