@@ -1,7 +1,7 @@
 openapi: 3.0.3
 info:
   title: Arii Health Platform API
-  version: "13.0.0"
+  version: "14.0.0"
   x-mcp-tool-prefix: Arii_MCP
   description: |
     Arii is a health and wellness platform for patient data, clinical notes, observations,
@@ -59,8 +59,8 @@ info:
       `get_user_marker_types_with_data`.
     - Medications and supplements: `get_active_medications_and_supplements` for what
       someone takes now, `get_all_medications_and_supplements` for history,
-      `get_dose_history` for dose-by-dose adherence, `get_adherence_stats` for the
-      summary figure.
+      `get_dose_history` for individual doses, `get_adherence_stats` for totals
+      or comparisons by prescription (`breakdownBy=prescription`).
     - Clinical notes: `list_notes` / `get_note` (providers) or `get_shared_notes`
       (patients).
     - Profile facts (date of birth, sex, timezone, allergies): `get_user_preferences`.
@@ -666,8 +666,8 @@ paths:
         grouped by the day each dose was scheduled for, with its status: `Pending`,
         `Taken`, `Skipped`, or `Missed`.
 
-        Use for medication or supplement adherence, and to determine whether a dose was
-        taken.
+        Use to check individual doses. To compare adherence by prescription, use
+        `get_adherence_stats` with `breakdownBy=prescription` instead.
 
         This is not the current medication list. Use
         `get_active_medications_and_supplements` for that.
@@ -762,34 +762,33 @@ paths:
     get:
       tags: [Medications]
       operationId: get_adherence_stats
-      summary: Get a person's dose counts by outcome and adherence rate
+      summary: Get dose counts and adherence rates overall or by prescription
       description: |
-        Returns counts of a person's doses by outcome — `total`, `taken`, `skipped`,
-        `missed` and `pending` — plus `adherenceRate` as a percentage.
+        Returns `total`, `taken`, `skipped`, `missed`, `pending` and `adherenceRate` for
+        all matching doses. Omit `breakdownBy` for these totals alone.
 
-        Use when the question is how well someone is keeping to their doses, rather than
-        reading every dose through `get_dose_history` and counting them.
+        To compare prescriptions, pass `breakdownBy=prescription`. Each row in
+        `breakdown.items` has the same counts and rate for one `productLineageId`,
+        stable across edits. Use `displayName` and `productType` from the latest
+        matching version. Different prescriptions can have the same name.
 
-        `type` is optional. Omit it for one figure covering medications and supplements
-        combined, or pass `Medication` or `Supplement` for a single category.
+        For supplement consistency, pass `type=Supplement` and rank resolved rows by
+        `adherenceRate`, highest first. For the most missed medication, pass
+        `type=Medication` and compare `missed` alone. Report `skipped` separately.
+        Omit `type` for both categories. Never use `get_dose_history` for these
+        comparisons, counts or rates.
 
-        `startDate` and `endDate` are both optional and neither is defaulted. The window
-        applies to the day each dose was scheduled for. Send both whenever the question is
-        about a period ("this month", "since starting X"); send neither only when the
-        question is about the person's whole history, because that is what you get back.
+        `startDate` and `endDate` filter both totals and rows by scheduled day,
+        inclusive. Send both dates for a specific period. Each omitted bound leaves
+        that side open. With neither, counts span the whole record, including future doses.
 
-        Omitting `endDate` leaves the window open-ended, so doses that are not yet due are
-        counted as well. Those land in `pending`.
+        `adherenceRate` is 100 × taken / (taken + skipped + missed), rounded to one
+        decimal place. Pending doses do not count against it. When `total` equals
+        `pending`, the rate is 0 because no doses have resolved. Do not rank that
+        row or describe it as poor adherence.
 
-        `adherenceRate` is `taken` divided by `total` minus `pending`. It is reported as 0
-        when nothing in the window has resolved yet, so check `total` and `pending` before
-        describing a rate of 0 as poor adherence.
-
-        A skipped dose counts against the rate exactly as a missed one does, even though
-        the person chose to skip it.
-
-        If this read fails, say you could not retrieve the data. A failure is never
-        evidence that the person has none.
+        If this read fails or a requested breakdown is missing, say you could not
+        retrieve the requested data. Do not infer absence or name a winner.
       x-mcp-annotations:
         readOnlyHint: true
         idempotentHint: true
@@ -797,25 +796,37 @@ paths:
         - $ref: "#/components/parameters/AriiUserIdPath"
         - name: type
           in: query
-          description: Optional product type. Omit for one combined figure across both categories.
+          description: Omit for both medications and supplements.
           schema:
             type: string
             enum: [Medication, Supplement]
         - name: startDate
           in: query
-          description: Window start. Optional. Send it with `endDate` to scope the counts to a period; with neither date the counts cover the whole history.
+          description: First scheduled day to include. Omit for no lower bound.
           schema:
             type: string
             format: date
         - name: endDate
           in: query
-          description: Window end. Optional and not defaulted — omitting it leaves the window open-ended and counts doses that are not yet due as `pending`.
+          description: Last scheduled day to include. Omitting it includes future pending doses.
           schema:
             type: string
             format: date
+        - name: breakdownBy
+          in: query
+          description: Pass `prescription` to add one row per matching prescription. Omit for totals only.
+          schema:
+            type: string
+            enum: [prescription]
       responses:
         "200":
-          description: Adherence counts and rate
+          description: Adherence totals and, when requested, a prescription breakdown
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AdherenceStatsResponse"
+        "400":
+          description: Invalid query. When supplied, `breakdownBy` must be `prescription`.
         "403":
           description: Requester is not permitted to read this user's adherence stats
 
@@ -3310,6 +3321,50 @@ components:
           type: integer
         hasNextPage:
           type: boolean
+
+    AdherenceStatsResponse:
+      type: object
+      required: [total, taken, skipped, missed, pending, adherenceRate]
+      properties:
+        total: { type: integer }
+        taken: { type: integer }
+        skipped: { type: integer }
+        missed: { type: integer }
+        pending: { type: integer }
+        adherenceRate: { type: number }
+        breakdown:
+          $ref: "#/components/schemas/PrescriptionAdherenceBreakdown"
+
+    PrescriptionAdherenceBreakdown:
+      type: object
+      required: [by, items]
+      properties:
+        by:
+          type: string
+          enum: [prescription]
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/PrescriptionAdherenceStats"
+
+    PrescriptionAdherenceStats:
+      type: object
+      required: [productLineageId, displayName, productType, total, taken, skipped, missed, pending, adherenceRate]
+      properties:
+        productLineageId:
+          type: string
+          format: uuid
+        displayName:
+          type: string
+        productType:
+          type: string
+          enum: [Medication, Supplement]
+        total: { type: integer }
+        taken: { type: integer }
+        skipped: { type: integer }
+        missed: { type: integer }
+        pending: { type: integer }
+        adherenceRate: { type: number }
 
     ObservationDto:
       type: object
