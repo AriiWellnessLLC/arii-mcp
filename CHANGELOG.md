@@ -6,6 +6,29 @@ Releases before 3.1.0 were not run as weekly releases. Their entries group the c
 
 Write the entry in the same PR that raises the version. List the tools added, changed and removed, and any breaking changes. A breaking change is anything that makes a tool call that worked before fail: a removed tool, a removed parameter, a parameter that becomes required, or a narrower limit.
 
+## 14.0.0 — unreleased
+
+The version checker in arii-agents treats a change to the response schema as major. Existing calls still return the same totals.
+
+Jira: [AIP-402](https://nicoya.atlassian.net/browse/AIP-402).
+
+### Added
+
+- None.
+
+### Changed
+
+- `get_adherence_stats` accepts `breakdownBy=prescription` to return counts and rates per prescription alongside the totals. The same category and scheduled dates apply to both.
+- `get_dose_history` directs comparisons to the stats tool so the agent does not need to read individual doses.
+
+### Removed
+
+- None.
+
+### Breaking changes
+
+- None.
+
 ## 13.0.0 — unreleased
 
 Why 13.0.0: 12.5.0 was already sent to the Airia team, so a file with other text needs its own number, and this release adds three fields to the `list_observations` row. arii-agents' `mcp/version.mjs` counts any change to a response's shape as major, even an added optional field. So the version is major although nothing breaks.
